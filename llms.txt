@@ -1,0 +1,64 @@
+# mcpspec-gate-mcp
+
+> Offline MCP server and CLI that checks MCP tool JSON Schemas against Claude, OpenAI strict mode and Gemini, estimates context token budgets of tool definitions and skill docs, checks server.json/llms.txt/SKILL.md/README/mcp.json sync, scans for hidden Unicode and suspicious instruction patterns (advisory), and scores agent discoverability. Never runs the inspected server, never executes Python sources (ast only), never uses the network or subprocesses.
+
+Registry name: io.github.voni1004-png/mcpspec-gate-mcp
+
+## Install / Run
+- MCP (stdio), from GitHub (works before PyPI publication): `uvx --from git+https://github.com/voni1004-png/mcpspec-gate-mcp.git mcpspec-gate-mcp`
+- CLI: `uvx --from git+https://github.com/voni1004-png/mcpspec-gate-mcp.git mcpspec-gate compat tools.json --json`
+- PyPI (after publication): `uvx mcpspec-gate-mcp`
+- Runtime: Python >= 3.11; dependency: mcp SDK only.
+
+## When an agent should call it
+- Before publishing an MCP server to PyPI or the MCP Registry: `mcpspec_audit_schema_compat` to catch schemas that work in Claude but are rejected by Gemini or OpenAI strict mode.
+- When tool definitions, `AGENTS.md` or `SKILL.md` use too much context: `mcpspec_budget_tokens`.
+- Before a release: `mcpspec_check_manifest_sync` to find version, tool name and install command drift between manifests and docs.
+- Before adopting a third-party MCP server or skill: `mcpspec_scan_hidden_chars`.
+- When preparing a server for agent discovery: `mcpspec_score_discoverability`.
+
+## Recommended loop
+`mcpspec_audit_schema_compat` -> `mcpspec_budget_tokens` -> `mcpspec_check_manifest_sync` -> `mcpspec_scan_hidden_chars` -> `mcpspec_score_discoverability` -> fix -> repeat.
+
+## MCP Tools (5)
+1. `mcpspec_audit_schema_compat(path=null, directory=null, content=null, content_format="auto", targets=null, check_output_schema=true, strict=false, verbose=false, max_issues=null)` - Claude / OpenAI strict / Gemini / gemini_json_schema compatibility with a tool x target matrix. targets default: claude, openai_strict, gemini.
+2. `mcpspec_budget_tokens(path=null, directory=null, content=null, content_format="auto", budget=null, per_tool_warn_tokens=500, include_docs=true, strict=false, verbose=false, max_issues=null)` - approximate tokens (is_approximate=true) and compression hints.
+3. `mcpspec_check_manifest_sync(directory=null, tools_path=null, expected_prefix=null, include_optional_badges=true, strict=false, verbose=false, max_issues=null)` - manifest, docs and tool definition consistency.
+4. `mcpspec_scan_hidden_chars(path=null, directory=null, content=null, include_prompt_injection=true, include_homoglyphs=true, strict=false, verbose=false, max_issues=null)` - advisory hidden Unicode, homoglyph and instruction-pattern scan.
+5. `mcpspec_score_discoverability(path=null, directory=null, content=null, content_format="auto", min_score=null, strict=false, verbose=false, max_issues=null)` - 0-100 discoverability score and checklist.
+
+For tools 1, 2, 4 and 5 pass exactly one of `path` (tools JSON, Python source, Markdown/text file, or a directory), `directory` (project folder) or `content` (inline JSON, Python source or text). `content_format`: auto, tools_json, python_source, markdown. Paths are resolved inside `MCPSPEC_ALLOWED_DIRS` (default: cwd). Remote URLs are rejected.
+
+## Input layers
+1. `tools/list` JSON snapshot: `{"tools":[...]}`, JSON-RPC `{"result":{"tools":[...]}}`, an array of tools, a single tool, OpenAI `{"type":"function","function":{...}}`, Gemini `functionDeclarations`. Schema keys: `inputSchema`, `input_schema`, `parameters`, `parametersJsonSchema`.
+2. Python source: `@mcp.tool()`, `@mcp.tool`, `@server.tool(...)`, `mcp.add_tool(fn)`, `Tool(name=..., inputSchema=...)`; type hints, defaults, `Field(...)`, `Annotated`, `Optional`, `Literal`, Enum and local BaseModel/TypedDict/dataclass models (as `$defs`). `Context` parameters are excluded.
+3. Project directory: `tools.json` snapshot if present, otherwise Python sources under `src/` (or the folder), plus manifests and docs.
+
+## CLI
+`mcpspec-gate compat [target]`, `mcpspec-gate tokens [target] [--budget N]`, `mcpspec-gate manifest [dir] [--tools FILE] [--prefix P]`, `mcpspec-gate hidden [target]`, `mcpspec-gate discover [target] [--min-score N]`, `mcpspec-gate serve`. Common flags: `--json`, `--verbose`, `--max-issues N`, `--strict`, `--allowed-dir DIR`. `--content TEXT` and `--format F` apply to compat, tokens, hidden and discover (not manifest); passing both a target path and `--content` is an input error (exit 3). Exit codes: 0 = PASS/WARN, 1 = FAIL, 3 = input/security error.
+
+## Response envelope
+Every tool returns JSON with `schema_version`, `ok`, `tool`, `status` (PASS/WARN/FAIL), `summary` (headline, score, counts, by_code, tool-specific fields), `issues[]` (`code`, `severity` CRITICAL/HIGH/MEDIUM/LOW/INFO, `location`, `message`, `fix_hint`), `data`, `next_action`, `truncated`. Default at most 20 issues; `verbose=true` or `max_issues` up to 200. Errors return `ok=false` with `error.code`.
+Status: FAIL if any CRITICAL/HIGH issue (or any MEDIUM/LOW with `strict=true`; INFO never fails); WARN if only MEDIUM/LOW; otherwise PASS.
+
+## Issue code families
+- `MCG_*` input, path, format and security errors (`MCG_PATH_DENIED`, `MCG_SYMLINK_BLOCKED`, `MCG_SIZE_LIMIT`, `MCG_PARSE_ERROR`, `MCG_INPUT_INVALID`, `MCG_FILE_NOT_FOUND`)
+- `MCS_*` schema compatibility (e.g. `MCS_OPENAI_ADDITIONAL_PROPERTIES`, `MCS_OPENAI_OPTIONAL_NOT_REQUIRED`, `MCS_OPENAI_REF_SIBLINGS`, `MCS_GEMINI_REF_UNSUPPORTED`, `MCS_GEMINI_TYPE_ARRAY`, `MCS_TOOL_NAME_TARGET`, `MCS_REF_UNRESOLVED`)
+- `MCT_*` token budget (e.g. `MCT_BUDGET_EXCEEDED`, `MCT_TOOL_TOO_LARGE`, `MCT_DESCRIPTION_LONG`, `MCT_ENUM_LARGE`)
+- `MCM_*` manifest sync (e.g. `MCM_VERSION_MISMATCH`, `MCM_NAME_MISMATCH`, `MCM_TOOL_UNDOCUMENTED`, `MCM_TOOL_GHOST_REFERENCE`, `MCM_MCP_NAME_MISSING`)
+- `MCH_*` hidden characters, advisory (e.g. `MCH_BIDI_CONTROL`, `MCH_TAG_CHARACTER`, `MCH_ZERO_WIDTH`, `MCH_HOMOGLYPH_MIXED_SCRIPT`, `MCH_INSTRUCTION_PATTERN`)
+- `MCD_*` discoverability (e.g. `MCD_TRIGGER_CLARITY`, `MCD_PARAMETER_DESCRIPTIONS`, `MCD_FILE_LLMS_TXT`, `MCD_BELOW_MIN_SCORE`)
+
+## Security defaults
+- Fully offline; inspected servers are never started; Python sources are parsed with `ast.parse` only.
+- Paths confined to `MCPSPEC_ALLOWED_DIRS`; `..`, symlinks/junctions, UNC, URLs, `~`, reserved names rejected.
+- 2 MiB per file, JSON depth 64, bounded schema walk and `$ref` expansion, 500 Python files per directory.
+- Zero-leak: token patterns, emails and host absolute paths are masked; hidden characters are shown as U+XXXX only.
+
+## Limitations
+Static heuristics; provider rules change and SDKs may rewrite schemas. Token counts are approximate. Hidden-character findings are advisory. Python extraction approximates FastMCP schema generation; use a tools/list snapshot for exact runtime schemas.
+
+## Links
+- Source: https://github.com/voni1004-png/mcpspec-gate-mcp
+- Skill: skills/mcpspec-gate/SKILL.md
+- License: MIT

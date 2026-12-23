@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "mcpspec-gate": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/voni1004-png/mcpspec-gate-mcp.git",
+        "mcpspec-gate-mcp"
+      ],
+      "env": {
+        "MCPSPEC_ALLOWED_DIRS": "."
+      }
+    }
+  }
+}

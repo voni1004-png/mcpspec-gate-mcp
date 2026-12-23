@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.voni1004-png/mcpspec-gate-mcp",
+  "title": "mcpspec-gate MCP",
+  "description": "Offline Claude/OpenAI/Gemini MCP tool schema, token budget, manifest sync and discoverability gate.",
+  "version": "0.1.0",
+  "websiteUrl": "https://github.com/voni1004-png/mcpspec-gate-mcp",
+  "repository": {
+    "url": "https://github.com/voni1004-png/mcpspec-gate-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "mcpspec-gate-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MCPSPEC_ALLOWED_DIRS",
+          "description": "Optional OS-separated allow-list of folders the server may read (defaults to current working directory).",
+          "isRequired": false
+        },
+        {
+          "name": "MCPSPEC_MAX_FILE_BYTES",
+          "description": "Optional size cap for input files in bytes (default and maximum 2097152).",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}
