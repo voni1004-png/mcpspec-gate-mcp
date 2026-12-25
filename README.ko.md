@@ -1,5 +1,7 @@
 # mcpspec-gate-mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-voni1004-png-mcpspec-gate-mcp-08dd0683/badge.svg)](https://www.tensorblock.co/mcp/servers/github-voni1004-png-mcpspec-gate-mcp-08dd0683)
+
 [![Glama](https://glama.ai/mcp/servers/voni1004-png/mcpspec-gate-mcp/badges/score.svg)](https://glama.ai/mcp/servers/voni1004-png/mcpspec-gate-mcp)
 
 MCP 서버와 Agent Skill을 **배포하거나 도입하기 전에** 점검하는 오프라인 MCP 서버 겸 CLI입니다. 도구 JSON Schema를 **Claude·OpenAI strict·Gemini** 기준으로 교차 검사하고, 도구 정의와 스킬 문서의 **컨텍스트 토큰 예산**을 추정하며, **`server.json`·`pyproject.toml`·`llms.txt`·`SKILL.md`·`README`·`mcp.json` 정합성**을 확인하고, 설명·문서 속 **숨은 유니코드와 의심스러운 지시 패턴**(참고용)을 찾고, **에이전트 발견성 점수**를 매깁니다. 검사 대상 서버를 실행하지 않고, Python 소스는 `ast.parse`로만 분석하며(import·실행 없음), 네트워크와 서브프로세스를 쓰지 않습니다.

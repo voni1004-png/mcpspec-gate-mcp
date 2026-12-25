@@ -1,5 +1,7 @@
 # mcpspec-gate-mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-voni1004-png-mcpspec-gate-mcp-08dd0683/badge.svg)](https://www.tensorblock.co/mcp/servers/github-voni1004-png-mcpspec-gate-mcp-08dd0683)
+
 [![smithery badge](https://smithery.ai/badge/mcpspec-gate-mcp)](https://smithery.ai/server/mcpspec-gate-mcp)
 [![Glama](https://glama.ai/mcp/servers/voni1004-png/mcpspec-gate-mcp/badges/score.svg)](https://glama.ai/mcp/servers/voni1004-png/mcpspec-gate-mcp)
 
